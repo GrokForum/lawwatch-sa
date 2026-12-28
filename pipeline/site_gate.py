@@ -5,10 +5,16 @@ Usage: python pipeline/site_gate.py [site_dir]   (default: build/site)
 Fails closed (exit 1) if a required file is missing; a page lacks an effective
 noindex, nofollow robots meta in <head> or a visible DRAFT banner; robots.txt
 does not disallow all crawling; the privacy rules are not word for word;
+a page lacks the standard footer notice, the Watch-network backlink or the licence
+line, or still uses the old "corrected" wording; a page lacks a meta description or
+a canonical link to its own address; the custom 404 page is missing or does not link
+back to the home page; manifest.json lacks cadence_days, site_id "lawwatch" or
+commercial_terms; llms.txt lacks the data_as_of line;
 changes/ or STATUS.md is in the site; JSON or XML is invalid; an internal link
 or anchor is broken or an external link is unsafe; the site differs from a fresh build; or any text holds personal contact
 details, company-disclosure wording, a local path or an internal name.
 """
+import html
 import json
 from functools import lru_cache
 import re
@@ -40,8 +46,16 @@ from lw_common import (
 DEFAULT_SITE = ROOT / "build" / "site"
 PAGES = build_site.PAGE_PATHS
 HTML_PAGES = tuple(p.lstrip("/") + "index.html" for p in PAGES)
-REQUIRED_FILES = HTML_PAGES + ("robots.txt", "sitemap.xml", "llms.txt", "manifest.json", "assets/site.css") + tuple(
+NOT_FOUND_PAGE = "404.html"
+REQUIRED_FILES = HTML_PAGES + (NOT_FOUND_PAGE, "robots.txt", "sitemap.xml", "llms.txt", "manifest.json", "assets/site.css") + tuple(
     f"data/{f}" for f in build_site.DATA_FILES)
+OLD_FOOTER_WORDING = "confirmed errors will be corrected"
+TAG_RE = re.compile(r"<[^>]*>")
+CANONICAL_PATHS = {rel: "/" + rel[: -len("index.html")] for rel in HTML_PAGES}
+CANONICAL_PATHS[NOT_FOUND_PAGE] = "/" + NOT_FOUND_PAGE
+DESCRIPTION_RE = re.compile(r'<meta name="description" content="([^"]+)">')
+CANONICAL_RE = re.compile(r'<link rel="canonical" href="([^"]+)">')
+BACK_HOME = '<a href="/">Back to the home page</a>'
 TEXT_SUFFIXES = {".html", ".css", ".txt", ".json", ".xml"}
 SCRIPT_TAG_RE = re.compile(r"<\s*/?\s*script\b", re.I)
 HANDLER_RE = re.compile(r"<[^>]*\son[a-z]+\s*=", re.I)
@@ -51,6 +65,8 @@ HEAD_TAGS = {"head", "meta", "link", "title", "base", "style", "script", "noscri
 NEVER_IN_SITE = ("changes", "STATUS.md", ".git")
 SHA256_RE = re.compile(r'"[0-9a-f]{64}"')
 SIBLING_URLS = {u for _, u in SIBLINGS}
+# Canonical links point at this site's own pages.
+OWN_URLS = {SITE_URL + p for p in CANONICAL_PATHS.values()}
 
 
 def robots_value_ok(value: str) -> bool:
@@ -204,12 +220,45 @@ def check_html(rel: str, text: str) -> tuple:
         failures.append(f"{rel}: duplicate id")
     if not any(t.upper().startswith("DRAFT") for t in p.draft_texts):
         failures.append(f"{rel}: visible DRAFT banner missing")
+    failures.extend(check_notice(rel, text, p))
     if re.search(r"http-equiv\s*=\s*[\"']?refresh", text, re.I):
         failures.append(f"{rel}: meta refresh present")
     # The site is static and script-free: any <script> tag fails closed.
     if SCRIPT_TAG_RE.search(text):
         failures.append(f"{rel}: <script> tag present (site must stay script-free)")
     return failures, p
+
+
+def visible_text(p: PageParser) -> str:
+    return " ".join(" ".join(p.text_parts).split())
+
+
+def check_notice(rel: str, text: str, p: PageParser) -> list:
+    """Standard footer notice, Watch-network backlink, licence line, meta description and canonical link."""
+    failures = []
+    shown = visible_text(p)
+    # Tags are removed without adding spaces, so <abbr>E&OE</abbr>. reads "E&OE.".
+    untagged = " ".join(html.unescape(TAG_RE.sub("", text)).split())
+    if " ".join(build_site.FOOTER_NOTICE.split()) not in untagged:
+        failures.append(f"{rel}: standard footer notice missing")
+    if OLD_FOOTER_WORDING in " ".join(text.split()).lower():
+        failures.append(f"{rel}: footer uses the old wording '{OLD_FOOTER_WORDING}'")
+    if build_site.WATCH_NETWORK_TEXT not in shown or not any(
+            h == build_site.WATCH_NETWORK_URL and t == build_site.WATCH_NETWORK_TEXT for h, t in p.anchors):
+        failures.append(f"{rel}: Watch-network backlink missing")
+    if build_site.LICENCE_LINE not in shown:
+        failures.append(f"{rel}: licence line missing")
+    head = text.split("</head>", 1)[0]
+    desc = DESCRIPTION_RE.findall(head)
+    if len(desc) != 1 or not desc[0].strip():
+        failures.append(f"{rel}: meta description missing")
+    canon = CANONICAL_RE.findall(head)
+    want = SITE_URL + CANONICAL_PATHS.get(rel, "")
+    if rel not in CANONICAL_PATHS or canon != [want]:
+        failures.append(f"{rel}: canonical link missing or not the page's own address")
+    if rel == NOT_FOUND_PAGE and BACK_HOME not in text:
+        failures.append(f"{rel}: no link back to the home page")
+    return failures
 
 
 def check_privacy_rules(rel: str, p: PageParser) -> list:
@@ -264,6 +313,8 @@ def check_links(site: Path, rel: str, p: PageParser, ids: dict) -> list:
             elif parts.fragment and parts.fragment not in ids.get(target, ()):
                 failures.append(f"{rel}: broken anchor {h}")
             continue
+        if h in OWN_URLS:
+            continue
         if h not in SIBLING_URLS and not ds.safe_url(h):
             failures.append(f"{rel}: link to an unexpected address")
     return failures
@@ -298,12 +349,24 @@ def check_groundwork(site: Path) -> list:
             failures.append("manifest.json: must be a non-indexable DRAFT")
         if doc.get("pages") != list(PAGES) or not doc.get("datasets"):
             failures.append("manifest.json: pages or datasets missing")
+        if doc.get("site_id") != "lawwatch":
+            failures.append("manifest.json: site_id must be 'lawwatch'")
+        if doc.get("commercial_terms") != "COMMERCIAL.md":
+            failures.append("manifest.json: commercial_terms must be 'COMMERCIAL.md'")
+        cadence = doc.get("cadence_days", "missing")
+        if cadence == "missing":
+            failures.append("manifest.json: cadence_days missing")
+        elif cadence is not None and not (isinstance(cadence, int) and not isinstance(cadence, bool) and cadence > 0):
+            failures.append("manifest.json: cadence_days must be null or a positive whole number of days")
     except (OSError, ValueError, AttributeError):
         failures.append("manifest.json: missing or invalid JSON")
     try:
         text = (site / "llms.txt").read_text(encoding="utf-8")
         if "DRAFT" not in text or any(f"({SITE_URL}{p})" not in text for p in PAGES):
             failures.append("llms.txt: DRAFT status or a page link missing")
+        as_of = json.loads((DATA_DIR / "sources.json").read_text(encoding="utf-8"))["as_of"]
+        if f"\nData as of: {as_of}\n" not in text:
+            failures.append("llms.txt: data_as_of line missing")
     except OSError:
         failures.append("llms.txt: missing")
     return failures

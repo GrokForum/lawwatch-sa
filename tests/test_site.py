@@ -1,6 +1,7 @@
 import hashlib
 import json
 
+from pathlib import Path
 import pytest
 
 import build_site
@@ -221,3 +222,165 @@ def test_manifest_hashes(built):
     assert len(doc["datasets"]) == 8
     for d in doc["datasets"]:
         assert hashlib.sha256((built / d["file"]).read_bytes()).hexdigest() == d["sha256"]
+
+
+# RFC-003 pre-directory tidy-up
+
+NOTICE = "confirmed errors will be retracted."
+ALL_HTML = site_gate.HTML_PAGES + (site_gate.NOT_FOUND_PAGE,)
+ROOT_DIR = Path(__file__).resolve().parent.parent
+
+
+@pytest.mark.parametrize("rel", ALL_HTML)
+def test_footer_notice_and_network_line(built, rel):
+    text = (built / rel).read_text(encoding="utf-8")
+    assert NOTICE in text
+    assert "Findings are subject to the source data." in text
+    assert "Records are subject to the source data" not in text
+    assert "will be corrected" not in text
+    assert "Part of the Watch network — watch.grokforum.site" in text
+    assert "Software: AGPL-3.0. Data and text: CC BY-SA 4.0." in text
+    assert '<meta name="robots" content="noindex, nofollow">' in text
+    assert '<div class="draft"' in text
+
+
+@pytest.mark.parametrize("rel", ALL_HTML)
+def test_meta_description_and_canonical(built, rel):
+    head = (built / rel).read_text(encoding="utf-8").split("</head>")[0]
+    assert head.count('<meta name="description" content="') == 1
+    path = "/404.html" if rel == "404.html" else "/" + rel[: -len("index.html")]
+    assert f'<link rel="canonical" href="https://lawwatch.grokforum.site{path}">' in head
+
+
+def test_custom_404_page(built):
+    text = (built / "404.html").read_text(encoding="utf-8")
+    assert '<meta name="robots" content="noindex, nofollow">' in text
+    assert '<div class="draft"' in text
+    assert NOTICE in text
+    assert '<a href="/">Back to the home page</a>' in text
+    assert "<h1>Page not found</h1>" in text
+
+
+def test_404_not_in_sitemap_or_manifest(built):
+    assert "404" not in (built / "sitemap.xml").read_text(encoding="utf-8")
+    assert "404" not in json.dumps(json.loads((built / "manifest.json").read_text(encoding="utf-8"))["pages"])
+
+
+def test_manifest_directory_fields(built):
+    doc = json.loads((built / "manifest.json").read_text(encoding="utf-8"))
+    assert doc["site_id"] == "lawwatch"
+    assert doc["commercial_terms"] == "COMMERCIAL.md"
+    assert "cadence_days" in doc and doc["cadence_days"] is None
+    assert doc["indexable"] is False
+
+
+def test_llms_data_as_of(built):
+    doc = json.loads((built / "manifest.json").read_text(encoding="utf-8"))
+    assert f"\nData as of: {doc['data_as_of']}\n" in (built / "llms.txt").read_text(encoding="utf-8")
+
+
+TIDY_CASES = [
+    ("404.html", META, ""),
+    ("404.html", '<div class="draft"', '<div class="note"'),
+    ("404.html", NOTICE, "confirmed errors will be corrected."),
+    ("404.html", '<a href="/">Back to the home page</a>', "Back to the home page"),
+    ("404.html", "</main>", "<script></script></main>"),
+    ("index.html", NOTICE, "confirmed errors will be corrected."),
+    ("courts/index.html", "Findings are subject to the source data.", "Records are subject to the source data."),
+    ("index.html", "Part of the Watch network — watch.grokforum.site", "Watch network"),
+    ("index.html", "<p>Software: AGPL-3.0. Data and text: CC BY-SA 4.0.</p>", ""),
+    ("index.html", '<meta name="description"', '<meta name="desc"'),
+    ("index.html", '<link rel="canonical" href="https://lawwatch.grokforum.site/">',
+     '<link rel="canonical" href="https://lawwatch.grokforum.site/courts/">'),
+    ("courts/index.html", '<link rel="canonical"', '<link rel="alternate"'),
+    ("manifest.json", '"cadence_days": null', '"cadence_days": 0'),
+    ("manifest.json", '"cadence_days": null', '"cadence_days": "7"'),
+    ("manifest.json", '"cadence_days": null', '"cadence_days": true'),
+    ("manifest.json", '  "cadence_days": null,\n', ""),
+    ("manifest.json", '"site_id": "lawwatch"', '"site_id": "lawwatch-sa"'),
+    ("manifest.json", '  "commercial_terms": "COMMERCIAL.md",\n', ""),
+    ("llms.txt", "Data as of: ", "Dated: "),
+]
+
+
+@pytest.mark.parametrize("rel,old,new", TIDY_CASES)
+def test_site_gate_catches_tidy_up_rules(site, rel, old, new):
+    edit(site, rel, old, new)
+    assert site_gate.check_site(site)
+
+
+def test_missing_404_fails(site):
+    (site / "404.html").unlink()
+    assert any("404.html: required file missing" in f for f in site_gate.check_site(site))
+
+
+def test_positive_cadence_allowed(site):
+    edit(site, "manifest.json", '"cadence_days": null', '"cadence_days": 7')
+    assert gate(site) == []
+
+
+def test_pppfa_2_1_a_capital_p():
+    d = json.loads((ROOT_DIR / "data/instruments/public-procurement-act-2024.json").read_text(encoding="utf-8"))
+    q = next(c for c in d["clauses"] if c["id"] == "pppfa-2-1")["quote"]
+    assert "(a) A Preference point system must be followed;" in q
+    assert "(a) A preference point system" not in q
+
+
+def test_school_name_neutralised_in_display_text():
+    school = "Gekombineerde"
+    bela = json.loads((ROOT_DIR / "data/instruments/bela-act-2024.json").read_text(encoding="utf-8"))
+    c2 = next(r for r in bela["court_rulings"] if r["id"] == "c2")
+    assert c2["parties"] == "A school in Swartruggens and Another v Head of Department for Education in North West Province and Others"
+    src = json.loads((ROOT_DIR / "data/sources.json").read_text(encoding="utf-8"))
+    s = next(x for x in src["sources"] if x["id"] == "swart-sheria")
+    assert school not in s["name"]
+    # The verbatim source link is kept.
+    assert school.lower() in s["url"]
+
+
+def test_labour_statement_replacement():
+    src = json.loads((ROOT_DIR / "data/sources.json").read_text(encoding="utf-8"))
+    s = next(x for x in src["sources"] if x["id"] == "ee-labour")
+    assert s["url"] == ("https://www.polity.org.za/article/publication-of-the-two-sets-of-employment-equity-regulations-"
+                        "following-the-commencement-of-the-ee-amendment-act-no-4-of-2022-2025-04-16")
+    assert s["status"] == "ok" and s["http_status"] == 200
+    assert "labour.gov.za/publication-of-the-two-sets-of-employment-equity-regulations" in s["notes"]
+
+
+def test_sync_site_preserves_repository_files(built, tmp_path):
+    import sync_site
+    dst = tmp_path / "site-repo"
+    dst.mkdir()
+    kept = {".git": None, "CNAME": "lawwatch.grokforum.site\n", "LICENSE": "agpl", "DATA-LICENSE": "cc", "COMMERCIAL.md": "c",
+            "README.md": "r", "_config.yml": "exclude:\n  - changes/\n"}
+    for name, text in kept.items():
+        if name == ".git":
+            (dst / name).mkdir()
+        else:
+            (dst / name).write_text(text, encoding="utf-8")
+    (dst / "changes").mkdir()
+    (dst / "changes" / "RFC-003-pre-directory-tidy-up.md").write_text("record", encoding="utf-8")
+    (dst / "stale.html").write_text("old", encoding="utf-8")
+    (dst / "index.html").write_text("old", encoding="utf-8")
+    sync_site.sync(str(built), str(dst))
+    for name, text in kept.items():
+        if text is not None:
+            assert (dst / name).read_text(encoding="utf-8") == text
+    assert (dst / ".git").is_dir()
+    assert (dst / "changes" / "RFC-003-pre-directory-tidy-up.md").read_text(encoding="utf-8") == "record"
+    assert not (dst / "stale.html").exists()
+    assert (dst / "index.html").read_bytes() == (built / "index.html").read_bytes()
+    assert (dst / "404.html").is_file()
+    assert (dst / "robots.txt").read_text(encoding="utf-8") == "User-agent: *\nDisallow: /\n"
+
+
+def test_sync_site_refuses_non_build(tmp_path):
+    import sync_site
+    src = tmp_path / "src"
+    src.mkdir()
+    dst = tmp_path / "dst"
+    (dst / ".git").mkdir(parents=True)
+    (dst / "LICENSE").write_text("x", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        sync_site.sync(str(src), str(dst))
+    assert (dst / "LICENSE").exists()

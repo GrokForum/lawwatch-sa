@@ -1,8 +1,8 @@
 # RFC-002: LawWatch SA Wave 1 baseline
 
 - **Date:** 28 Dec 2026
-- **Environment:** DEV (branch `rfc/002-wave1-baseline`, draft PR)
-- **Status:** PENDING REVIEW
+- **Environment:** DEV (branch `rfc/002-wave1-baseline`, pull request #1)
+- **Status:** SUCCEEDED (merged and published; see close-out below)
 - **Pre-change commit:** `25c94bd4aad775cc819842ecea31a8dbed3698c5`
 - **Owner GO:** GO SW-ALL (t1432u, 28 Dec 2026), covering SW-4 (Wave 1 scope and mandate) and SW-5 (lane split). Merging and publishing need a separate GO.
 
@@ -67,3 +67,13 @@ Revert the merge commit. Git history is the rollback.
 - B-BBEE: gov.za cites Gazette 26285 of 21 April 2003 for a commencement of 21 April 2004. The Legal Sector Code is still listed by the Department although an applicant and press reports state that the decision to issue it was set aside on 7 October 2026.
 - Public Procurement Act: declared invalid on 17 September 2026 without suspension and never brought into operation. The PPPFA, the Preferential Procurement Regulations, 2022, the PFMA and the MFMA are recorded as the statutes that govern.
 - Sister-site links are limited to sites that were reachable on the date checked.
+
+## Close-out (recorded by RFC-003)
+
+- Pull request #1 (`rfc/002-wave1-baseline`), bound head `da6ef84d7ac102d2022f64c10bcc7f264ef3961c`.
+- Reviewer A: PASS_WITH_CONCERNS, 0 must-fix.
+- Independent second reviewer: PASS, 0 must-fix.
+- Owner merge and publish GO: GO LW-PR1, 28 Dec 2026.
+- Squash-merged to `main` as `8b52f0bffb25d991af69375053116b9ec143e381`.
+- Site published to `GrokForum/lawwatch-site` as `d010f15a732d7c7bb397cd6d932bcf26d51e2e7a` (Pages build `52306884702`). HTTPS is enforced and the certificate is valid through 2027-03-28.
+- The two non-blocking review findings (PPPFA s 2(1)(a) capitalisation and the intermittent Labour statement address) are handled in RFC-003.

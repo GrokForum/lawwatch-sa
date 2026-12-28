@@ -48,6 +48,13 @@ SELECTION_RULE = (
     "instrument are included with the power."
 )
 SIBLING_URLS = frozenset(u for _, u in SIBLINGS)
+NOT_FOUND_PATH = "/404.html"
+WATCH_NETWORK_URL = "https://watch.grokforum.site/"
+WATCH_NETWORK_TEXT = "Part of the Watch network — watch.grokforum.site"
+LICENCE_LINE = "Software: AGPL-3.0. Data and text: CC BY-SA 4.0."
+# Standard footer notice (owner rule t70u, shared site kit RFC-WD-006).
+FOOTER_NOTICE = ("E&OE. Findings are subject to the source data. Our methodology is published on the Method page. "
+                 f"Report errors to {PRIVACY_EMAIL}; confirmed errors will be retracted.")
 
 CSS = """body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;margin:0;color:#1b1b1b;background:#fff}
 .skip{position:absolute;left:-9999px}
@@ -394,6 +401,16 @@ def privacy_page() -> str:
 <p>Corrections, privacy questions and removal requests go to <a href="mailto:{PRIVACY_EMAIL}">{PRIVACY_EMAIL}</a>.</p>"""
 
 
+def canonical_url(path: str) -> str:
+    return SITE_URL + path
+
+
+def page_description(title: str) -> str:
+    if title == "Home":
+        return DESCRIPTION
+    return f"{title}. {DESCRIPTION}"
+
+
 def page(path: str, title: str, body: str) -> str:
     nav = "".join(
         f'<li><a href="{href}"{" aria-current=\"page\"" if href == path else ""}>{e(name)}</a></li>'
@@ -408,6 +425,8 @@ def page(path: str, title: str, body: str) -> str:
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="{CSP}">
 <meta name="referrer" content="no-referrer">
+<meta name="description" content="{e(page_description(title))}">
+<link rel="canonical" href="{e(canonical_url(path))}">
 <link rel="stylesheet" href="/assets/site.css">
 <title>DRAFT · {e(title)} · {e(SITE_NAME)}</title>
 </head>
@@ -422,10 +441,19 @@ def page(path: str, title: str, body: str) -> str:
 <footer><p>Fact labels: Proven, Established, Alleged, Disputed, Not established (<a href="/method/">Method</a>). <a href="/privacy/">Privacy notice</a>. Not legal advice.</p>
 <p>Privacy contact: <a href="mailto:{PRIVACY_EMAIL}">{PRIVACY_EMAIL}</a>.</p>
 <p>Sister sites: {siblings}</p>
-<p>E&amp;OE. Records are subject to the source data. Report errors to <a href="mailto:{PRIVACY_EMAIL}">{PRIVACY_EMAIL}</a>; confirmed errors will be corrected.</p></footer>
+<p><a href="{e(WATCH_NETWORK_URL)}" rel="noopener noreferrer">{e(WATCH_NETWORK_TEXT)}</a></p>
+<p>{e(LICENCE_LINE)}</p>
+<p><abbr title="Errors and omissions excepted">E&amp;OE</abbr>. Findings are subject to the source data. Our methodology is published on the <a href="/method/">Method</a> page. Report errors to <a href="mailto:{PRIVACY_EMAIL}">{PRIVACY_EMAIL}</a>; confirmed errors will be retracted.</p></footer>
 </body>
 </html>
 """
+
+
+def not_found_page() -> str:
+    """Custom 404 page: same head, DRAFT banner, navigation and footer notice as every other page."""
+    body = ('<h1>Page not found</h1>\n<p>The page you asked for does not exist on this site. '
+            '<a href="/">Back to the home page</a>.</p>')
+    return page(NOT_FOUND_PATH, "Page not found", body)
 
 
 def sitemap(as_of: str) -> str:
@@ -433,11 +461,12 @@ def sitemap(as_of: str) -> str:
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
 
 
-def llms(titles: dict) -> str:
+def llms(titles: dict, as_of: str) -> str:
     pages = "\n".join(f"- [{titles[p]}]({SITE_URL}{p})" for p in PAGE_PATHS)
     data = "\n".join(f"- [{f}]({SITE_URL}/data/{f})" for f in DATA_FILES)
     return (f"# {SITE_NAME}\n\n> {DESCRIPTION}\n\n"
             "Status: DRAFT (not indexed; robots.txt Disallow: /; noindex, nofollow)\n"
+            f"Data as of: {as_of}\n"
             "Software: AGPL-3.0. Data and text: CC BY-SA 4.0. Closed or proprietary use requires a written agreement (see COMMERCIAL.md). "
             "Official and third-party source material remains under its own terms.\n"
             f"Static HTML with no JavaScript. Not legal advice.\nContact: {PRIVACY_EMAIL}\n\n## Pages\n\n{pages}\n\n"
@@ -447,10 +476,11 @@ def llms(titles: dict) -> str:
 def manifest(data_dir: Path, as_of: str) -> dict:
     return {
         "schema": "lawwatch.manifest/v1",
-        "site_id": "lawwatch-sa",
+        "site_id": "lawwatch",
         "name": SITE_NAME,
         "status": "DRAFT",
         "data_as_of": as_of,
+        "cadence_days": None,
         "indexable": False,
         "methodology_url": f"{SITE_URL}/method/",
         "privacy_url": f"{SITE_URL}/privacy/",
@@ -458,6 +488,7 @@ def manifest(data_dir: Path, as_of: str) -> dict:
         "llms_url": f"{SITE_URL}/llms.txt",
         "licence_code": "AGPL-3.0",
         "licence_data": "CC BY-SA 4.0",
+        "commercial_terms": "COMMERCIAL.md",
         "contact": PRIVACY_EMAIL,
         "pages": list(PAGE_PATHS),
         "datasets": [
@@ -497,8 +528,9 @@ def render(data_dir: Path = DATA_DIR) -> dict:
         "assets/site.css": CSS,
         "robots.txt": ROBOTS_TXT,
         "sitemap.xml": sitemap(s.as_of),
-        "llms.txt": llms(titles),
+        "llms.txt": llms(titles, s.as_of),
         "manifest.json": json.dumps(manifest(data_dir, s.as_of), indent=2) + "\n",
+        "404.html": not_found_page(),
     })
     out = {k: v.encode("utf-8") for k, v in files.items()}
     for f in DATA_FILES:
@@ -522,7 +554,7 @@ def build(out: Path = DEFAULT_OUT, data_dir: Path = DATA_DIR) -> Path:
 
 def main(argv) -> int:
     out = build(Path(argv[1]) if len(argv) > 1 else DEFAULT_OUT)
-    print(f"built {len(PAGE_PATHS)} pages in {out.name}")
+    print(f"built {len(PAGE_PATHS)} pages and 404.html in {out.name}")
     return 0
 
 
