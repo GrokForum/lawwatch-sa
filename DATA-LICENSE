@@ -24,7 +24,10 @@ text, methodology, summaries and commentary, or arrangement and
 presentation, are under this licence:
 
 - `README.md`
+- `STATUS.md`
 - `changes/`
+- `data/` (editorial summaries, notes and arrangement only)
+- `pipeline/build_site.py` (page text and presentation only)
 
 ## Official and third-party material (not under this licence)
 
