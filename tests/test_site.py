@@ -329,7 +329,7 @@ def test_pppfa_2_1_a_capital_p():
 
 
 def test_official_school_case_title_in_display_text(built):
-    title = "Swartruggens Gekombineerde Skool and Another v Head of Department for Education in North West Province and Others"
+    title = "Swartruggens Gekombineerde Skool and Another v Head of Department for Education in the North West Province and Others"
     bela = json.loads((ROOT_DIR / "data/instruments/bela-act-2024.json").read_text(encoding="utf-8"))
     c2 = next(r for r in bela["court_rulings"] if r["id"] == "c2")
     assert c2["parties"] == title

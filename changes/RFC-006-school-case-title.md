@@ -18,16 +18,19 @@ The first applicant, Swartruggens Gekombineerde Skool, is a public school and a 
 
 ## Title and source
 
-Title used: "Swartruggens Gekombineerde Skool and Another v Head of Department for Education in North West Province and Others"
+Title used: "Swartruggens Gekombineerde Skool and Another v Head of Department for Education in the North West Province and Others"
 
-- Copied on 29 Dec 2026 from the source register entry `swart-sheria`, SheriaHub's copy of the judgment of the High Court of South Africa, North West Division, Mahikeng, case 2026-015857, delivered 8 April 2026: https://sheriahub.com/cases/za/caselaw/swartruggens-gekombineerde-skool-and-another-v-head-of-department-for-education-in-north-west-province-and-others-2026-015857-2026-zanwhc-305-lawlibrary-8-april-2026-12917b7d5b8c03e0
-- The page is unpaginated. The title is the answer to "Who were the Parties or Disputants in this Case?", below the judgment text, and is identical in the same page's structured data. The judgment's opening caption names "Swartruggens Gekombineerde Skool" as first applicant and "THE HEAD OF DEPARTMENT FOR EDUCATION IN THE NORTH WEST PROVINCE" as first respondent.
-- The same page's top PARTIES field prints the same words with different capitalisation: "Head Of Department For Education In North West Province". Its downloadable PDF requires a subscription and was not read.
-- SAFLII, https://www.saflii.org/za/cases/ZANWHC/2026/107.html, could not be opened directly (HTTP 403 and 404). Its search-indexed heading reads: "Swartruggens Gekombineerde Skool and Another v Head of Department for Education in the North West Province and Others (2026/015857) [2026] ZANWHC 107; 2026 (5) SA 190 (NWM) (8 April 2026)". That heading includes "the" before "North West Province", as the judgment caption does. The title used here is the one verified on the linked source and is the title this site used before RFC-003.
+- The title is quoted from the judgment's opening caption, read on 29 Dec 2026 in the copy of the judgment linked by source register entry `swart-sheria`: High Court of South Africa, North West Division, Mahikeng, case 2026-015857, delivered 8 April 2026. That page is unpaginated. https://sheriahub.com/cases/za/caselaw/swartruggens-gekombineerde-skool-and-another-v-head-of-department-for-education-in-north-west-province-and-others-2026-015857-2026-zanwhc-305-lawlibrary-8-april-2026-12917b7d5b8c03e0
+- The caption names "Swartruggens Gekombineerde Skool" as first applicant and "THE HEAD OF DEPARTMENT FOR EDUCATION IN THE NORTH WEST PROVINCE" as first respondent. The title combines these parties as first applicant and first respondent, with the additional parties as "and Another" and "and Others". Paragraph [3] of the judgment names the first respondent as "Head of Department for Education in the North West Province".
+- The search-indexed heading of SAFLII, https://www.saflii.org/za/cases/ZANWHC/2026/107.html, shows the same title: "Swartruggens Gekombineerde Skool and Another v Head of Department for Education in the North West Province and Others".
+
+## Citation
+
+SAFLII cites the case as [2026] ZANWHC 107. The third-party copy on SheriaHub cites it as [2026] ZANWHC 305. The citation and notes on the site are unchanged.
 
 ## Changes
 
-1. **Source data.** `data/instruments/bela-act-2024.json`, court record `c2` `parties`: "A school in Swartruggens and Another v Head of Department for Education in North West Province and Others" becomes "Swartruggens Gekombineerde Skool and Another v Head of Department for Education in North West Province and Others". `data/sources.json`, source `swart-sheria` `name`: the same replacement, keeping the suffix ", case 2026-015857".
+1. **Source data.** `data/instruments/bela-act-2024.json`, court record `c2` `parties`: "A school in Swartruggens and Another v Head of Department for Education in North West Province and Others" becomes "Swartruggens Gekombineerde Skool and Another v Head of Department for Education in the North West Province and Others". `data/sources.json`, source `swart-sheria` `name`: the same replacement, keeping the suffix ", case 2026-015857".
 2. **Notes.** The sentences saying that the applicant school is described rather than named are removed from `c2` `note` and `swart-sheria` `notes`. The rest of both notes is unchanged.
 3. **Tests.** `tests/test_site.py` checks the title in both data records and on the courts, BELA instrument and sources pages, the learner count, the source link, the absence of the earlier description from the generated site, and the recorded interpretation.
 4. **Incident.** `changes/INCIDENTS.md`: INC-001 is CLOSED after RFC-005 went live and was verified. The record now says correctly that the public-wording check fails the site gate.
@@ -51,8 +54,4 @@ The learner count, all quotations, evidence labels, dates, every source link, ot
 
 ## Rollback
 
-Revert the commit on each repository. The pre-change commits are `61bf7fc8cca6c03b5e68d7687709040dcb41dedd` (`GrokForum/lawwatch-sa`) and `9fbde40d23bb4713a866cc79820c90f9e66f96ba` (`GrokForum/lawwatch-site`). Git history is the rollback.
-
-## Seen, not touched
-
-- The citation differs between the two copies: SheriaHub gives [2026] ZANWHC 305, while the SAFLII search heading gives [2026] ZANWHC 107. The existing notes and source link are unchanged pending a direct check of SAFLII.
+Revert the RFC-006 commits on each repository. The pre-change commits are `61bf7fc8cca6c03b5e68d7687709040dcb41dedd` (`GrokForum/lawwatch-sa`) and `9fbde40d23bb4713a866cc79820c90f9e66f96ba` (`GrokForum/lawwatch-site`). Git history is the rollback.
