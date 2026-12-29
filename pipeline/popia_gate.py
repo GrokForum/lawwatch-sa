@@ -111,6 +111,16 @@ def check_tree(data_dir: Path = DATA_DIR) -> list:
                     s = known.get(row["primary_source_id"])
                     if not s or s["kind"] != "primary":
                         failures.append(f"{name}: primary status is not from a primary source")
+            elif name == "wave2.json":
+                quoted = [(r["source_id"], "regulation text") for r in doc["regulations"]]
+                quoted += [(r["status_source_id"], "regulation status") for r in doc["regulations"]]
+                quoted += [(x["source_id"], "regulation provision") for r in doc["regulations"]
+                           for x in r["provisions"]]
+                quoted += [(x["source_id"], "court record") for x in doc["court_records"]]
+                for sid, what in quoted:
+                    s = known.get(sid)
+                    if not s or s["kind"] != "primary":
+                        failures.append(f"{name}: {what} is not from a primary source")
             else:
                 act = known.get(doc["act_source_id"])
                 if not act or act["kind"] != "primary":

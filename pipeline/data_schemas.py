@@ -27,7 +27,7 @@ COUNTS = {
     "public-procurement-act-2024": (119, 15, 6, 3, 4, 3),
 }
 COUNT_KEYS = ("clauses", "assurances", "pairs", "court_rulings", "related_instruments", "discrepancies")
-SOURCE_COUNTS = {"ok": 138, "unavailable": 10}
+SOURCE_COUNTS = {"ok": 144, "unavailable": 10}
 CROSS_CHECK_ROWS = 5
 TARGET_ROWS = 18
 
@@ -370,7 +370,82 @@ def validate_cross_check(doc):
     return c.errors
 
 
-VALIDATORS = {"sources.json": validate_sources, "cross_check.json": validate_cross_check}
+WAVE2_REGULATIONS = 5
+WAVE2_PROVISIONS = 27
+WAVE2_COURT_RECORDS = 1
+REG_STATUSES = frozenset({"In force", "Draft"})
+REG_KINDS = frozenset({"Regulation", "Draft regulation"})
+
+
+def validate_wave2(doc):
+    """Wave 2 register: regulations linked to the recorded Acts, and court records."""
+    c = Check("wave2.json")
+    if not c.obj(doc, "root", ("schema", "as_of", "checked", "scope", "regulations", "court_records")):
+        return c.errors
+    c.head(doc, "lawwatch.wave2/v1")
+    c.day(doc["checked"], "checked")
+    c.text(doc["scope"], "scope")
+    regs = c.items(doc["regulations"], "regulations", 1)
+    if len(regs) != WAVE2_REGULATIONS:
+        c.err("regulations", "count differs from reviewed count")
+    provisions = 0
+    rk = ("id", "instrument_id", "title", "notice", "gazette", "date", "kind", "status", "status_quote",
+          "status_source_id", "status_ref", "made_under", "source_id", "label", "provisions")
+    for w, r in regs:
+        if not c.obj(r, w, rk, ("note",)):
+            continue
+        c.ident(r["id"], w)
+        c.texts(r, w, tuple(k for k in rk[1:] if k not in ("provisions", "label")) + ("note",))
+        c.day(r["date"], w)
+        c.label(r, w)
+        if r["instrument_id"] not in INSTRUMENTS:
+            c.err(w, "unknown instrument")
+        if r["status"] not in REG_STATUSES or r["kind"] not in REG_KINDS:
+            c.err(w, "unknown status or kind")
+        elif (r["status"] == "Draft") != (r["kind"] == "Draft regulation"):
+            c.err(w, "draft status and kind must agree")
+        if not re.fullmatch(r"[0-9]{5}", str(r["gazette"])):
+            c.err(w, "bad Gazette number")
+        rows = c.items(r["provisions"], f"{w}.provisions", 1)
+        provisions += len(rows)
+        for ww, x in rows:
+            pk = ("id", "section", "heading", "role", "quote", "source_id", "ref", "label")
+            if not c.obj(x, ww, pk, ("note",)):
+                continue
+            c.ident(x["id"], ww)
+            c.texts(x, ww, pk[1:-1] + ("note",))
+            c.label(x, ww)
+            if x["role"] not in ROLES:
+                c.err(ww, "unknown role")
+        c.unique([x for _, x in rows if isinstance(x, dict)], f"{w}.provisions")
+    if provisions != WAVE2_PROVISIONS:
+        c.err("regulations", "provision count differs from reviewed count")
+    c.unique([r for _, r in regs if isinstance(r, dict)], "regulations")
+    courts = c.items(doc["court_records"], "court_records", 1)
+    if len(courts) != WAVE2_COURT_RECORDS:
+        c.err("court_records", "count differs from reviewed count")
+    ck = ("id", "instrument_id", "court", "parties", "case", "date", "status", "record", "source_id", "ref", "label")
+    for w, x in courts:
+        if not c.obj(x, w, ck, ("reported_outcome", "reported_source_id", "reported_ref", "note")):
+            continue
+        c.ident(x["id"], w)
+        c.texts(x, w, ck[1:-1] + ("reported_outcome", "reported_source_id", "reported_ref", "note"))
+        c.day(x["date"], w)
+        c.label(x, w)
+        if x["instrument_id"] not in INSTRUMENTS:
+            c.err(w, "unknown instrument")
+        rep = [k for k in ("reported_outcome", "reported_source_id", "reported_ref") if k in x]
+        if rep and len(rep) != 3:
+            c.err(w, "reported outcome, source and reference must go together")
+    c.unique([x for _, x in courts if isinstance(x, dict)], "court_records")
+    ids = [x.get("id") for _, r in regs if isinstance(r, dict) for x in r.get("provisions", []) if isinstance(x, dict)]
+    ids += [r.get("id") for _, r in regs if isinstance(r, dict)] + [x.get("id") for _, x in courts if isinstance(x, dict)]
+    if len(ids) != len(set(ids)):
+        c.err("root", "duplicate id across the register")
+    return c.errors
+
+
+VALIDATORS = {"sources.json": validate_sources, "cross_check.json": validate_cross_check, "wave2.json": validate_wave2}
 for _i in INSTRUMENTS:
     VALIDATORS[f"instruments/{_i}.json"] = (lambda d, i=_i: validate_instrument(d, i))
 

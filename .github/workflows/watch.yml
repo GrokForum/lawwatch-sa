@@ -1,0 +1,35 @@
+# RFC-004: on-demand Gazette and Constitutional Court watcher. Started by hand only.
+# Never scheduled, never publishes, never pushes, needs no secrets.
+name: watch
+
+on:
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: "gov.za notices listing pages to read (1-50)"
+        required: false
+        default: "3"
+      items:
+        description: "Constitutional Court repository items per collection (1-1000)"
+        required: false
+        default: "100"
+
+permissions:
+  contents: read
+
+jobs:
+  list-candidates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: List candidate notices and court items
+        env:
+          PAGES: ${{ inputs.pages }}
+          ITEMS: ${{ inputs.items }}
+        run: python pipeline/watch_sources.py --pages "$PAGES" --items "$ITEMS"
