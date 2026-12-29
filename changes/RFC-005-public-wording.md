@@ -2,7 +2,7 @@
 
 - **Date:** 29 Dec 2026
 - **Environment:** DEV (pull request). The matching site-repository change is a pull request in `GrokForum/lawwatch-site`.
-- **Status:** PENDING REVIEW. Merging and publishing need two independent reviews and owner approval.
+- **Status:** SUCCEEDED (merged and published; see close-out below).
 - **Pre-change commit:** `f23d95cea6a65c356ded3975fbae074cd33cf649` (`main`, RFC-004 squash merge).
 - **Incident:** INC-001 (`changes/INCIDENTS.md`), bad copy: internal build-stage wording published on `/regulations/`, reported by the site owner on 29 Dec 2026 at 11:38 SAST.
 - **Request:** owner direction of 29 Dec 2026 that published material must not carry internal dialogue, drafting notes, review chatter, or the names of agents or of people who review.
@@ -40,6 +40,12 @@ All quotations, sources, labels, counts and links to sources; the ten privacy ru
 ## Success
 
 `python pipeline/popia_gate.py data`, `python pipeline/build_site.py build/site`, `python pipeline/site_gate.py build/site` and `python -m pytest -q` pass; the public-wording gate reports no hits in either repository; the site repository output is byte-identical to a fresh build.
+
+## Close-out
+
+- `GrokForum/lawwatch-sa`: squash-merged to `main` as `61bf7fc8cca6c03b5e68d7687709040dcb41dedd`, 29 Dec 2026, 12:23 SAST.
+- `GrokForum/lawwatch-site`: squash-merged to `main` as `9fbde40d23bb4713a866cc79820c90f9e66f96ba`, 29 Dec 2026, 12:25 SAST.
+- Published and verified live on 29 Dec 2026, 12:26–12:27 SAST; INC-001 is closed.
 
 ## Rollback
 

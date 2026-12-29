@@ -1,4 +1,5 @@
 import hashlib
+import html
 import json
 
 from pathlib import Path
@@ -6,6 +7,7 @@ import pytest
 
 import build_site
 import data_schemas as ds
+import popia_gate
 import site_gate
 from lw_common import PRIVACY_RULES
 
@@ -326,17 +328,37 @@ def test_pppfa_2_1_a_capital_p():
     assert "(a) A preference point system" not in q
 
 
-def test_school_name_neutralised_in_display_text():
-    school = "Gekombineerde"
+def test_official_school_case_title_in_display_text(built):
+    title = "Swartruggens Gekombineerde Skool and Another v Head of Department for Education in North West Province and Others"
     bela = json.loads((ROOT_DIR / "data/instruments/bela-act-2024.json").read_text(encoding="utf-8"))
     c2 = next(r for r in bela["court_rulings"] if r["id"] == "c2")
-    assert c2["parties"] == "A school in Swartruggens and Another v Head of Department for Education in North West Province and Others"
+    assert c2["parties"] == title
+    assert c2["case"] == "2026-015857"
+    assert "78 learners" in c2["outcome"] and "78 learners" in c2["quote"]
+    assert c2["source_id"] == "swart-sheria"
     src = json.loads((ROOT_DIR / "data/sources.json").read_text(encoding="utf-8"))
     s = next(x for x in src["sources"] if x["id"] == "swart-sheria")
-    assert school not in s["name"]
+    assert s["name"] == title + ", case 2026-015857"
     # The verbatim source link is kept.
-    assert school.lower() in s["url"]
-
+    assert s["url"] == (
+        "https://sheriahub.com/cases/za/caselaw/swartruggens-gekombineerde-skool-and-another-v-head-of-"
+        "department-for-education-in-north-west-province-and-others-2026-015857-2026-zanwhc-305-"
+        "lawlibrary-8-april-2026-12917b7d5b8c03e0")
+    for page in ("courts/index.html", "instruments/bela-act-2024/index.html"):
+        text = html.unescape((built / page).read_text(encoding="utf-8"))
+        assert f"<h3>{title}</h3>" in text
+        assert s["url"] in text
+    sources = html.unescape((built / "sources/index.html").read_text(encoding="utf-8"))
+    assert f'>{title}, case 2026-015857</a>' in sources
+    for p in built.rglob("*"):
+        if p.is_file():
+            text = html.unescape(p.read_text(encoding="utf-8"))
+            assert "A school in Swartruggens and Another" not in text, p
+            assert "described rather than named" not in text, p
+    record = (ROOT_DIR / "changes/RFC-006-school-case-title.md").read_text(encoding="utf-8")
+    assert ("Owner interpretation of privacy rule 4 (29 Dec 2026): an institutional litigant named in a published "
+            "judgment may be named when no child is identified.") in record
+    assert popia_gate.check_tree(ROOT_DIR / "data") == []
 
 def test_labour_statement_replacement():
     src = json.loads((ROOT_DIR / "data/sources.json").read_text(encoding="utf-8"))
