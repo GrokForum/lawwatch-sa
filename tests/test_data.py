@@ -17,6 +17,7 @@ def inst(i):
 
 
 ALL = [inst(i) for i in ds.INSTRUMENTS]
+WAVE2 = json.loads((DATA_DIR / "wave2.json").read_text(encoding="utf-8"))
 SOURCES = load("sources.json")["sources"]
 BY_ID = {s["id"]: s for s in SOURCES}
 
@@ -37,8 +38,8 @@ def test_pinned_totals(key, total):
 
 
 def test_pinned_source_counts():
-    assert len(SOURCES) == 148
-    assert sum(s["status"] == "ok" for s in SOURCES) == 138
+    assert len(SOURCES) == 155
+    assert sum(s["status"] == "ok" for s in SOURCES) == 145
     assert sum(s["status"] == "unavailable" for s in SOURCES) == 10
 
 
@@ -115,10 +116,11 @@ def test_unavailable_sources_registered_and_uncited():
         used = set(ds.source_ids_used(d))
         assert not used & bad
         assert all(BY_ID[u]["kind"] in ds.CITABLE_KINDS for u in used)
+    assert not set(ds.source_ids_used(WAVE2)) & bad
 
 
 def test_every_citable_source_is_used():
-    used = set().union(*(set(ds.source_ids_used(d)) for d in ALL))
+    used = set().union(*(set(ds.source_ids_used(d)) for d in ALL), set(ds.source_ids_used(WAVE2)))
     assert used == {s["id"] for s in SOURCES if s["kind"] in ds.CITABLE_KINDS}
 
 

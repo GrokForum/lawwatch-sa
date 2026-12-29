@@ -26,6 +26,7 @@ NAV = (
     ("/assurances/", "Clause and assurance"),
     ("/commencement/", "Commencement"),
     ("/courts/", "Court rulings"),
+    ("/regulations/", "Regulations"),
     ("/sources/", "Sources"),
     ("/method/", "Method"),
     ("/privacy/", "Privacy"),
@@ -135,6 +136,7 @@ class Site:
         self.sources = {s["id"]: s for s in data["sources.json"]["sources"]}
         self.instruments = [data[f"instruments/{i}.json"] for i in ds.INSTRUMENTS]
         self.cross = data["cross_check.json"]
+        self.wave2 = data["wave2.json"]
         self.as_of = data["sources.json"]["as_of"]
 
     def cite(self, sid: str, ref: str) -> str:
@@ -244,7 +246,8 @@ class Site:
                 f"{tot('pairs')} clause and assurance pairs and {tot('court_rulings')} court records, from {ok} reachable sources.</p>"
                 + table(("Instrument", "Topic", "State", "Clauses", "Pairs", "Court records"), rows, "Instruments recorded")
                 + f"<p>{internal('/assurances/', 'Clause and assurance register')} · {internal('/commencement/', 'Commencement tracker')} · "
-                f"{internal('/courts/', 'Court rulings')} · {internal('/method/', 'Method and selection rule')}</p>")
+                f"{internal('/courts/', 'Court rulings')} · {internal('/regulations/', 'Regulations and draft regulations')} · "
+                f"{internal('/method/', 'Method and selection rule')}</p>")
 
     def index(self) -> str:
         out = ["<h1>Instruments</h1>"]
@@ -329,6 +332,57 @@ class Site:
         for i in self.instruments:
             out.append(f"<h2 id=\"{e(i['id'])}\">{e(iname(i))}</h2>")
             out += [self.court(i, r, i["id"]) for r in i["court_rulings"]]
+        return "\n".join(out)
+
+    def regulations(self) -> str:
+        w = self.wave2
+        names = {i["id"]: i for i in self.instruments}
+        regs = w["regulations"]
+        provisions = sum(len(r["provisions"]) for r in regs)
+        rows = [(e(r["date"]), e(r["title"]), e(f"{r['notice']}, Government Gazette No. {r['gazette']}"),
+                 internal(ipath(names[r["instrument_id"]]), iname(names[r["instrument_id"]])), e(r["status"]),
+                 e(len(r["provisions"])), label(r["label"])) for r in regs]
+        out = ["<h1>Regulations and draft regulations</h1>",
+               f"<p>{e(w['scope'])}</p>",
+               f"<p>{len(regs)} regulations and draft regulations, {provisions} quoted provisions and "
+               f"{len(w['court_records'])} court record, checked on {e(w['checked'])}. "
+               f"{internal('/data/wave2.json', 'Wave 2 register as JSON')}.</p>",
+               "<p>A draft regulation is quoted as published for comment. It is not recorded as law in force.</p>",
+               table(("Date", "Regulation", "Notice", "Linked instrument", "Status", "Provisions", "Label"), rows,
+                     "Regulations recorded in Wave 2")]
+        for r in regs:
+            i = names[r["instrument_id"]]
+            out.append(f'<section id="{e(r["id"])}"><h2>{e(r["title"])}</h2>')
+            out.append(f'<p class="meta">{e(r["kind"])}. {e(r["notice"])}, Government Gazette No. {e(r["gazette"])}, '
+                       f'{e(r["date"])}. Made under: {e(r["made_under"])}. Linked instrument: '
+                       f'{internal(ipath(i), iname(i))}. Source: {self.src_name(r["source_id"])}.</p>')
+            out.append(f'<p>Status: {e(r["status"])}. {label(r["label"])}</p>{quote(r["status_quote"])}'
+                       f'<p class="meta">Source: {self.cite(r["status_source_id"], r["status_ref"])}</p>')
+            out.append(note(r))
+            if "note_source_id" in r:
+                out.append(f'<p class="meta">Source for this note: {self.cite(r["note_source_id"], r["note_ref"])}</p>')
+            for x in r["provisions"]:
+                out.append(f'<article class="clause" id="{e(x["id"])}"><h3>{e(x["section"])}: {e(x["heading"])}</h3>'
+                           f'<p class="meta">Role: {e(x["role"])}. {label(x["label"])}</p>{quote(x["quote"])}'
+                           f'<p class="meta">Source: {self.c(x)}</p>{note(x)}</article>')
+            out.append("</section>")
+        out.append('<h2 id="court-records">Constitutional Court records</h2>')
+        for x in w["court_records"]:
+            i = names[x["instrument_id"]]
+            out.append(f'<article class="court" id="{e(x["id"])}"><h3>{e(x["parties"])}</h3>'
+                       f'<p class="meta">{e(x["court"])}. {e(x["case"])}. {e(x["date"])}. Status: {e(x["status"])}. '
+                       f'Linked instrument: {internal(ipath(i), iname(i))}.</p>'
+                       f'<p>{e(x["record"])} {label(x["label"])}</p><p class="meta">Source: {self.c(x)}</p>')
+            if "reported_outcome" in x:
+                out.append(f'<p>{e(x["reported_outcome"])}</p><p class="meta">Source: '
+                           f'{self.cite(x["reported_source_id"], x["reported_ref"])}</p>')
+            out.append(note(x) + "</article>")
+        out.append('<h2 id="watcher">Gazette and Constitutional Court watcher</h2>'
+                   "<p>New Gazette notices on gov.za and new items in the Constitutional Court repository can be checked "
+                   "on demand by running the watcher script in the code repository, or by starting its GitHub Actions "
+                   "workflow by hand. The watcher only lists candidate items for review. It does not change the published "
+                   "records, and it is not scheduled, so no overnight job runs. SAFLII is not checked while it refuses "
+                   "automated reads.</p>")
         return "\n".join(out)
 
     def sources_page(self) -> str:
@@ -515,6 +569,7 @@ def render(data_dir: Path = DATA_DIR) -> dict:
         "/assurances/": s.assurances(),
         "/commencement/": s.commencement_page(),
         "/courts/": s.courts(),
+        "/regulations/": s.regulations(),
         "/sources/": s.sources_page(),
         "/method/": s.method(),
         "/privacy/": privacy_page(),

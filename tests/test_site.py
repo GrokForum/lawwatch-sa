@@ -29,7 +29,7 @@ def test_built_site_passes(built):
 
 
 def test_page_count():
-    assert len(site_gate.HTML_PAGES) == 15
+    assert len(site_gate.HTML_PAGES) == 16
 
 
 @pytest.mark.parametrize("rel", site_gate.HTML_PAGES)
@@ -219,7 +219,7 @@ def test_missing_site_fails(tmp_path):
 
 def test_manifest_hashes(built):
     doc = json.loads((built / "manifest.json").read_text(encoding="utf-8"))
-    assert len(doc["datasets"]) == 8
+    assert len(doc["datasets"]) == 9
     for d in doc["datasets"]:
         assert hashlib.sha256((built / d["file"]).read_bytes()).hexdigest() == d["sha256"]
 
