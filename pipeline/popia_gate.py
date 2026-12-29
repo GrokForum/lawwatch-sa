@@ -114,6 +114,8 @@ def check_tree(data_dir: Path = DATA_DIR) -> list:
             elif name == "wave2.json":
                 quoted = [(r["source_id"], "regulation text") for r in doc["regulations"]]
                 quoted += [(r["status_source_id"], "regulation status") for r in doc["regulations"]]
+                quoted += [(r["note_source_id"], "regulation note citation") for r in doc["regulations"]
+                           if "note_source_id" in r]
                 quoted += [(x["source_id"], "regulation provision") for r in doc["regulations"]
                            for x in r["provisions"]]
                 quoted += [(x["source_id"], "court record") for x in doc["court_records"]]

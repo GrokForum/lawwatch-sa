@@ -27,7 +27,7 @@ COUNTS = {
     "public-procurement-act-2024": (119, 15, 6, 3, 4, 3),
 }
 COUNT_KEYS = ("clauses", "assurances", "pairs", "court_rulings", "related_instruments", "discrepancies")
-SOURCE_COUNTS = {"ok": 144, "unavailable": 10}
+SOURCE_COUNTS = {"ok": 145, "unavailable": 10}
 CROSS_CHECK_ROWS = 5
 TARGET_ROWS = 18
 
@@ -392,10 +392,13 @@ def validate_wave2(doc):
     rk = ("id", "instrument_id", "title", "notice", "gazette", "date", "kind", "status", "status_quote",
           "status_source_id", "status_ref", "made_under", "source_id", "label", "provisions")
     for w, r in regs:
-        if not c.obj(r, w, rk, ("note",)):
+        if not c.obj(r, w, rk, ("note", "note_source_id", "note_ref")):
             continue
         c.ident(r["id"], w)
-        c.texts(r, w, tuple(k for k in rk[1:] if k not in ("provisions", "label")) + ("note",))
+        c.texts(r, w, tuple(k for k in rk[1:] if k not in ("provisions", "label")) + ("note", "note_source_id", "note_ref"))
+        nc = [k for k in ("note_source_id", "note_ref") if k in r]
+        if nc and (len(nc) != 2 or "note" not in r):
+            c.err(w, "note citation needs a note, a source and a reference")
         c.day(r["date"], w)
         c.label(r, w)
         if r["instrument_id"] not in INSTRUMENTS:

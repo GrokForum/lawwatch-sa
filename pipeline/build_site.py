@@ -359,6 +359,8 @@ class Site:
             out.append(f'<p>Status: {e(r["status"])}. {label(r["label"])}</p>{quote(r["status_quote"])}'
                        f'<p class="meta">Source: {self.cite(r["status_source_id"], r["status_ref"])}</p>')
             out.append(note(r))
+            if "note_source_id" in r:
+                out.append(f'<p class="meta">Source for this note: {self.cite(r["note_source_id"], r["note_ref"])}</p>')
             for x in r["provisions"]:
                 out.append(f'<article class="clause" id="{e(x["id"])}"><h3>{e(x["section"])}: {e(x["heading"])}</h3>'
                            f'<p class="meta">Role: {e(x["role"])}. {label(x["label"])}</p>{quote(x["quote"])}'

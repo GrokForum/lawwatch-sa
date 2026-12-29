@@ -38,8 +38,8 @@ def test_pinned_totals(key, total):
 
 
 def test_pinned_source_counts():
-    assert len(SOURCES) == 154
-    assert sum(s["status"] == "ok" for s in SOURCES) == 144
+    assert len(SOURCES) == 155
+    assert sum(s["status"] == "ok" for s in SOURCES) == 145
     assert sum(s["status"] == "unavailable" for s in SOURCES) == 10
 
 
