@@ -1,14 +1,14 @@
-# RFC-002: LawWatch SA Wave 1 baseline
+# RFC-002: LawWatch SA baseline
 
 - **Date:** 28 Dec 2026
-- **Environment:** DEV (branch `rfc/002-wave1-baseline`, pull request #1)
+- **Environment:** DEV (pull request #1)
 - **Status:** SUCCEEDED (merged and published; see close-out below)
 - **Pre-change commit:** `25c94bd4aad775cc819842ecea31a8dbed3698c5`
-- **Owner GO:** GO SW-ALL (t1432u, 28 Dec 2026), covering SW-4 (Wave 1 scope and mandate) and SW-5 (lane split). Merging and publishing need a separate GO.
+- **Approval:** owner approval recorded on 28 Dec 2026, covering the baseline scope and mandate and the split of topics between sister sites. Merging and publishing needed a separate approval.
 
 ## Goal
 
-Build the Wave 1 baseline for LawWatch SA from verified primary sources, with a draft site builder and fail-closed gates.
+Build the baseline for LawWatch SA from verified primary sources, with a draft site builder and fail-closed gates.
 
 ## Scope
 
@@ -70,10 +70,10 @@ Revert the merge commit. Git history is the rollback.
 
 ## Close-out (recorded by RFC-003)
 
-- Pull request #1 (`rfc/002-wave1-baseline`), bound head `da6ef84d7ac102d2022f64c10bcc7f264ef3961c`.
-- Reviewer A: PASS_WITH_CONCERNS, 0 must-fix.
-- Independent second reviewer: PASS, 0 must-fix.
-- Owner merge and publish GO: GO LW-PR1, 28 Dec 2026.
-- Squash-merged to `main` as `8b52f0bffb25d991af69375053116b9ec143e381`.
-- Site published to `GrokForum/lawwatch-site` as `d010f15a732d7c7bb397cd6d932bcf26d51e2e7a` (Pages build `52306884702`). HTTPS is enforced and the certificate is valid through 2027-03-28.
-- The two non-blocking review findings (PPPFA s 2(1)(a) capitalisation and the intermittent Labour statement address) are handled in RFC-003.
+- Pull request #1, bound head `da6ef84d7ac102d2022f64c10bcc7f264ef3961c`.
+- Base commit: `25c94bd4aad775cc819842ecea31a8dbed3698c5`.
+- Two independent reviews passed on that head.
+- Owner approval recorded: 28 Dec 2026, 15:37 SAST.
+- Squash-merged to `main` as `8b52f0bffb25d991af69375053116b9ec143e381` at 15:38 SAST.
+- Site published to `GrokForum/lawwatch-site` as `d010f15a732d7c7bb397cd6d932bcf26d51e2e7a` at 15:39 SAST (Pages build `52306884702`). HTTPS is enforced and the certificate is valid through 2027-03-28.
+- The two non-blocking findings from those reviews (PPPFA s 2(1)(a) capitalisation and the intermittent Labour statement address) are handled in RFC-003.

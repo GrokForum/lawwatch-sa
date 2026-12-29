@@ -11,7 +11,7 @@ a canonical link to its own address; the custom 404 page is missing or does not 
 back to the home page; manifest.json lacks cadence_days, site_id "lawwatch" or
 commercial_terms; llms.txt lacks the data_as_of line;
 changes/ or STATUS.md is in the site; JSON or XML is invalid; an internal link
-or anchor is broken or an external link is unsafe; the site differs from a fresh build; or any text holds personal contact
+or anchor is broken or an external link is unsafe; the site differs from a fresh build; or the built site or the repository holds internal build or process wording; or any text holds personal contact
 details, company-disclosure wording, a local path or an internal name.
 """
 import html
@@ -25,6 +25,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import build_site
+import public_wording
 import data_schemas as ds
 from lw_common import (
     DATA_DIR,
@@ -387,9 +388,12 @@ def hygiene(scan: str, banned: frozenset) -> tuple:
 
 
 def check_site(site: Path = DEFAULT_SITE, changes_dir: Path = CHANGES_DIR, data_dir: Path = DATA_DIR,
-               deterministic: bool = True) -> list:
+               deterministic: bool = True, repo_root: Path = ROOT) -> list:
     site = Path(site)
     failures = check_changes(changes_dir)
+    # RFC-005: no internal build or process wording on the built site or in the repository.
+    failures.extend(public_wording.scan_tree(site))
+    failures.extend(public_wording.scan_tree(repo_root, "repository:"))
     if not site.is_dir():
         return failures + ["site directory missing (fails closed)"]
     files = sorted(p for p in site.rglob("*") if p.is_file())

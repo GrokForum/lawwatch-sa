@@ -14,7 +14,7 @@ LawWatch SA records the text of Acts, proclamations, regulations and codes, thei
 
 ## Status
 
-Wave 1 records six instruments: the Expropriation Act 13 of 2024, the National Health Insurance Act 20 of 2023, the Basic Education Laws Amendment Act 32 of 2024, the Employment Equity Amendment Act 4 of 2022 with the 2025 sectoral numerical targets, the Broad-Based Black Economic Empowerment Act 53 of 2003 with its codes, and the Public Procurement Act 28 of 2024 with the procurement statutes still in force. The generated site is a DRAFT and is not indexed.
+The baseline records six instruments: the Expropriation Act 13 of 2024, the National Health Insurance Act 20 of 2023, the Basic Education Laws Amendment Act 32 of 2024, the Employment Equity Amendment Act 4 of 2022 with the 2025 sectoral numerical targets, the Broad-Based Black Economic Empowerment Act 53 of 2003 with its codes, and the Public Procurement Act 28 of 2024 with the procurement statutes still in force. The generated site is a DRAFT and is not indexed.
 
 ## Layout
 

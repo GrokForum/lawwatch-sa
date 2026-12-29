@@ -2,8 +2,8 @@
 
 Usage: python pipeline/popia_gate.py [data_dir]
 
-Fails closed (exit 1) if the data directory is missing or empty, a reviewed
-file is missing, an unreviewed file is present, a file is not valid JSON or
+Fails closed (exit 1) if the data directory is missing or empty, an expected
+file is missing, an unexpected file is present, a file is not valid JSON or
 fails its schema, a source_id is not in the register, any string holds an
 identity number, phone number, email address, contact label, local path or
 internal name, or the ten shared privacy rules have been altered.
@@ -78,7 +78,7 @@ def check_tree(data_dir: Path = DATA_DIR) -> list:
     for path in files:
         rel = path.relative_to(data_dir).as_posix()
         if rel not in ds.VALIDATORS:
-            failures.append(f"{rel}: file has no reviewed rule (fails closed)")
+            failures.append(f"{rel}: file has no validation rule (fails closed)")
             continue
         try:
             doc = json.loads(path.read_text(encoding="utf-8"))
@@ -111,7 +111,7 @@ def check_tree(data_dir: Path = DATA_DIR) -> list:
                     s = known.get(row["primary_source_id"])
                     if not s or s["kind"] != "primary":
                         failures.append(f"{name}: primary status is not from a primary source")
-            elif name == "wave2.json":
+            elif name == "regulations.json":
                 quoted = [(r["source_id"], "regulation text") for r in doc["regulations"]]
                 quoted += [(r["status_source_id"], "regulation status") for r in doc["regulations"]]
                 quoted += [(r["note_source_id"], "regulation note citation") for r in doc["regulations"]

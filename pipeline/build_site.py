@@ -53,7 +53,7 @@ NOT_FOUND_PATH = "/404.html"
 WATCH_NETWORK_URL = "https://watch.grokforum.site/"
 WATCH_NETWORK_TEXT = "Part of the Watch network — watch.grokforum.site"
 LICENCE_LINE = "Software: AGPL-3.0. Data and text: CC BY-SA 4.0."
-# Standard footer notice (owner rule t70u, shared site kit RFC-WD-006).
+# Standard footer notice shared by the watch sites (RFC-003).
 FOOTER_NOTICE = ("E&OE. Findings are subject to the source data. Our methodology is published on the Method page. "
                  f"Report errors to {PRIVACY_EMAIL}; confirmed errors will be retracted.")
 
@@ -136,7 +136,7 @@ class Site:
         self.sources = {s["id"]: s for s in data["sources.json"]["sources"]}
         self.instruments = [data[f"instruments/{i}.json"] for i in ds.INSTRUMENTS]
         self.cross = data["cross_check.json"]
-        self.wave2 = data["wave2.json"]
+        self.reg_register = data["regulations.json"]
         self.as_of = data["sources.json"]["as_of"]
 
     def cite(self, sid: str, ref: str) -> str:
@@ -335,7 +335,7 @@ class Site:
         return "\n".join(out)
 
     def regulations(self) -> str:
-        w = self.wave2
+        w = self.reg_register
         names = {i["id"]: i for i in self.instruments}
         regs = w["regulations"]
         provisions = sum(len(r["provisions"]) for r in regs)
@@ -346,10 +346,10 @@ class Site:
                f"<p>{e(w['scope'])}</p>",
                f"<p>{len(regs)} regulations and draft regulations, {provisions} quoted provisions and "
                f"{len(w['court_records'])} court record, checked on {e(w['checked'])}. "
-               f"{internal('/data/wave2.json', 'Wave 2 register as JSON')}.</p>",
+               f"{internal('/data/regulations.json', 'Register as JSON')}.</p>",
                "<p>A draft regulation is quoted as published for comment. It is not recorded as law in force.</p>",
                table(("Date", "Regulation", "Notice", "Linked instrument", "Status", "Provisions", "Label"), rows,
-                     "Regulations recorded in Wave 2")]
+                     "Regulations recorded")]
         for r in regs:
             i = names[r["instrument_id"]]
             out.append(f'<section id="{e(r["id"])}"><h2>{e(r["title"])}</h2>')
@@ -380,7 +380,7 @@ class Site:
         out.append('<h2 id="watcher">Gazette and Constitutional Court watcher</h2>'
                    "<p>New Gazette notices on gov.za and new items in the Constitutional Court repository can be checked "
                    "on demand by running the watcher script in the code repository, or by starting its GitHub Actions "
-                   "workflow by hand. The watcher only lists candidate items for review. It does not change the published "
+                   "workflow by hand. The watcher only lists candidate items for checking. It does not change the published "
                    "records, and it is not scheduled, so no overnight job runs. SAFLII is not checked while it refuses "
                    "automated reads.</p>")
         return "\n".join(out)

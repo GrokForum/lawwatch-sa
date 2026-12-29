@@ -30,9 +30,9 @@ def test_missing_file_fails(data_copy):
     assert any("missing" in f for f in popia_gate.check_tree(data_copy))
 
 
-def test_unreviewed_file_fails(data_copy):
+def test_unexpected_file_fails(data_copy):
     (data_copy / "notes.json").write_text("{}", encoding="utf-8")
-    assert any("no reviewed rule" in f for f in popia_gate.check_tree(data_copy))
+    assert any("no validation rule" in f for f in popia_gate.check_tree(data_copy))
 
 
 def test_invalid_json_fails(data_copy):

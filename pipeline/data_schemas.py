@@ -17,7 +17,7 @@ INSTRUMENTS = (
     "bbbee-act-2003",
     "public-procurement-act-2024",
 )
-# Reviewed record counts: clauses, assurances, pairs, court rulings, related instruments, discrepancies.
+# Pinned record counts: clauses, assurances, pairs, court rulings, related instruments, discrepancies.
 COUNTS = {
     "expropriation-act-2024": (63, 8, 4, 3, 0, 0),
     "nhi-act-2023": (105, 23, 8, 3, 0, 1),
@@ -172,7 +172,7 @@ def validate_sources(doc):
     if len(urls) != len(set(map(str, urls))):
         c.err("sources", "duplicate address")
     if tally != SOURCE_COUNTS:
-        c.err("sources", f"counts {tally} differ from reviewed counts")
+        c.err("sources", f"counts {tally} differ from pinned counts")
     return c.errors
 
 
@@ -205,7 +205,7 @@ def validate_instrument(doc, expected=None):
         c.err("number", "bad Act or Gazette number")
     for k, n in zip(COUNT_KEYS, COUNTS[doc["id"]]):
         if not isinstance(doc[k], list) or len(doc[k]) != n:
-            c.err(k, f"count differs from reviewed count {n}")
+            c.err(k, f"count differs from pinned count {n}")
 
     m = doc["commencement"]
     mk = ("state", "status_as_published", "source_id", "ref", "rule_section", "rule_quote", "rule_source_id", "label")
@@ -359,7 +359,7 @@ def validate_cross_check(doc):
         c.label(cv, "coverage")
     rows = c.items(doc["rows"], "rows", 1)
     if len(rows) != CROSS_CHECK_ROWS:
-        c.err("rows", "count differs from reviewed count")
+        c.err("rows", "count differs from pinned count")
     rk = ("instrument_id", "entry", "index_status", "primary_status", "source_id", "ref", "primary_source_id", "primary_ref", "label")
     for w, x in rows:
         if c.obj(x, w, rk):
@@ -370,24 +370,24 @@ def validate_cross_check(doc):
     return c.errors
 
 
-WAVE2_REGULATIONS = 5
-WAVE2_PROVISIONS = 27
-WAVE2_COURT_RECORDS = 1
+REGS_REGULATIONS = 5
+REGS_PROVISIONS = 27
+REGS_COURT_RECORDS = 1
 REG_STATUSES = frozenset({"In force", "Draft"})
 REG_KINDS = frozenset({"Regulation", "Draft regulation"})
 
 
-def validate_wave2(doc):
-    """Wave 2 register: regulations linked to the recorded Acts, and court records."""
-    c = Check("wave2.json")
+def validate_regulations(doc):
+    """Regulations register: regulations linked to the recorded Acts, and court records."""
+    c = Check("regulations.json")
     if not c.obj(doc, "root", ("schema", "as_of", "checked", "scope", "regulations", "court_records")):
         return c.errors
-    c.head(doc, "lawwatch.wave2/v1")
+    c.head(doc, "lawwatch.regulations/v1")
     c.day(doc["checked"], "checked")
     c.text(doc["scope"], "scope")
     regs = c.items(doc["regulations"], "regulations", 1)
-    if len(regs) != WAVE2_REGULATIONS:
-        c.err("regulations", "count differs from reviewed count")
+    if len(regs) != REGS_REGULATIONS:
+        c.err("regulations", "count differs from pinned count")
     provisions = 0
     rk = ("id", "instrument_id", "title", "notice", "gazette", "date", "kind", "status", "status_quote",
           "status_source_id", "status_ref", "made_under", "source_id", "label", "provisions")
@@ -421,12 +421,12 @@ def validate_wave2(doc):
             if x["role"] not in ROLES:
                 c.err(ww, "unknown role")
         c.unique([x for _, x in rows if isinstance(x, dict)], f"{w}.provisions")
-    if provisions != WAVE2_PROVISIONS:
-        c.err("regulations", "provision count differs from reviewed count")
+    if provisions != REGS_PROVISIONS:
+        c.err("regulations", "provision count differs from pinned count")
     c.unique([r for _, r in regs if isinstance(r, dict)], "regulations")
     courts = c.items(doc["court_records"], "court_records", 1)
-    if len(courts) != WAVE2_COURT_RECORDS:
-        c.err("court_records", "count differs from reviewed count")
+    if len(courts) != REGS_COURT_RECORDS:
+        c.err("court_records", "count differs from pinned count")
     ck = ("id", "instrument_id", "court", "parties", "case", "date", "status", "record", "source_id", "ref", "label")
     for w, x in courts:
         if not c.obj(x, w, ck, ("reported_outcome", "reported_source_id", "reported_ref", "note")):
@@ -448,7 +448,7 @@ def validate_wave2(doc):
     return c.errors
 
 
-VALIDATORS = {"sources.json": validate_sources, "cross_check.json": validate_cross_check, "wave2.json": validate_wave2}
+VALIDATORS = {"sources.json": validate_sources, "cross_check.json": validate_cross_check, "regulations.json": validate_regulations}
 for _i in INSTRUMENTS:
     VALIDATORS[f"instruments/{_i}.json"] = (lambda d, i=_i: validate_instrument(d, i))
 

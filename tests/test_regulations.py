@@ -1,4 +1,4 @@
-"""RFC-004: Wave 2 register, regulations page and on-demand watcher."""
+"""RFC-004: regulations register, regulations page and on-demand watcher."""
 import copy
 import json
 import re
@@ -13,7 +13,7 @@ import watch_sources as ws
 from lw_common import DATA_DIR
 
 ROOT = Path(__file__).resolve().parent.parent
-WAVE2 = json.loads((DATA_DIR / "wave2.json").read_text(encoding="utf-8"))
+REGS = json.loads((DATA_DIR / "regulations.json").read_text(encoding="utf-8"))
 SOURCES = {s["id"]: s for s in json.loads((DATA_DIR / "sources.json").read_text(encoding="utf-8"))["sources"]}
 
 
@@ -23,11 +23,11 @@ def text(page: Path) -> str:
     return html.unescape(re.sub(r"<[^>]+>", " ", t))
 
 
-def test_wave2_counts_and_links():
-    regs = WAVE2["regulations"]
+def test_regulations_counts_and_links():
+    regs = REGS["regulations"]
     assert len(regs) == 5
     assert sum(len(r["provisions"]) for r in regs) == 27
-    assert len(WAVE2["court_records"]) == 1
+    assert len(REGS["court_records"]) == 1
     assert [r["id"] for r in regs] == [
         "ee-regulations-2025", "sasa-admission-regulations-draft-2025", "sasa-capacity-regulations-draft-2025",
         "sasa-neis-regulations-draft-2026", "bbbee-regulations-draft-amended-2026"]
@@ -43,14 +43,14 @@ def test_wave2_counts_and_links():
 
 
 def test_drafts_are_not_recorded_as_in_force():
-    for r in WAVE2["regulations"]:
+    for r in REGS["regulations"]:
         if r["kind"] == "Draft regulation":
             assert r["status"] == "Draft"
             assert "intend" in r["status_quote"].lower() or "for public commentary" in r["status_quote"].lower()
 
 
 def test_court_record_does_not_quote_unlocated_order():
-    c = WAVE2["court_records"][0]
+    c = REGS["court_records"][0]
     assert c["case"] == "CCT 86/26" and c["date"] == "2026-05-22"
     assert c["source_id"] == "cc-orders-2027"
     assert "not located" in c["note"]
@@ -60,7 +60,15 @@ def test_regulations_page(built):
     page = built / "regulations" / "index.html"
     t = text(page)
     assert "5 regulations and draft regulations, 27 quoted provisions and 1 court record" in t
-    for r in WAVE2["regulations"]:
+    # RFC-005: reader wording on the regulations page.
+    raw = page.read_text(encoding="utf-8")
+    assert "<p>National regulations and draft regulations made under the Acts recorded on this site" in raw
+    assert "<caption>Regulations recorded</caption>" in raw
+    assert '<a href="/data/regulations.json">Register as JSON</a>' in raw
+    assert "The Employment Equity instrument page quotes regulations 9(1), 9(13), 9(14) and 10(6)." in t
+    assert "This matter is also recorded as court record c2 on the Employment Equity instrument page" in t
+    assert not (built / "data" / ("wa" + "ve2.json")).exists()
+    for r in REGS["regulations"]:
         assert r["title"] in t
         assert f'id="{r["id"]}"' in page.read_text(encoding="utf-8")
         for p in r["provisions"]:
@@ -70,16 +78,16 @@ def test_regulations_page(built):
     assert 'href="/regulations/"' in (built / "index.html").read_text(encoding="utf-8")
     assert "/regulations/" in (built / "sitemap.xml").read_text(encoding="utf-8")
     assert "/regulations/" in (built / "llms.txt").read_text(encoding="utf-8")
-    assert (built / "data" / "wave2.json").read_bytes() == (DATA_DIR / "wave2.json").read_bytes()
+    assert (built / "data" / "regulations.json").read_bytes() == (DATA_DIR / "regulations.json").read_bytes()
 
 
 def mutate(tmp_path, fn):
     d = tmp_path / "data"
     import shutil
     shutil.copytree(DATA_DIR, d)
-    doc = json.loads((d / "wave2.json").read_text(encoding="utf-8"))
+    doc = json.loads((d / "regulations.json").read_text(encoding="utf-8"))
     fn(doc)
-    (d / "wave2.json").write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    (d / "regulations.json").write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
     return d
 
 
@@ -95,12 +103,12 @@ def mutate(tmp_path, fn):
     lambda d: d["court_records"][0].pop("reported_ref"),
     lambda d: d["regulations"][1].__setitem__("id", d["regulations"][0]["id"]),
 ])
-def test_wave2_schema_fails_closed(tmp_path, fn):
+def test_regulations_schema_fails_closed(tmp_path, fn):
     d = mutate(tmp_path, fn)
     assert popia_gate.check_tree(d)
 
 
-def test_wave2_secondary_regulation_source_fails(tmp_path):
+def test_regulations_secondary_regulation_source_fails(tmp_path):
     def fn(d):
         d["regulations"][0]["source_id"] = "ee-labour"
     d = mutate(tmp_path, fn)
@@ -108,9 +116,9 @@ def test_wave2_secondary_regulation_source_fails(tmp_path):
     assert any("regulation text is not from a primary source" in f for f in fails)
 
 
-def test_missing_wave2_fails(data_copy):
-    (data_copy / "wave2.json").unlink()
-    assert any("wave2.json missing" in f for f in popia_gate.check_tree(data_copy))
+def test_missing_regulations_fails(data_copy):
+    (data_copy / "regulations.json").unlink()
+    assert any("regulations.json missing" in f for f in popia_gate.check_tree(data_copy))
 
 
 GOVZA = '''<div><a href="/documents/notices/employment-equity-amendment-regulations" hreflang="en">Employment Equity: Amendment of Regulations</a>
@@ -189,7 +197,7 @@ def test_watcher_workflow_is_manual_only():
     assert "schedule" not in ci and "watch_sources" not in ci
 
 
-# SHA-256 of every Wave 2 status quote and provision quote, checked against the Gazette text.
+# SHA-256 of every regulations-register status quote and provision quote, checked against the Gazette text.
 PINNED_QUOTES = {
     "ee-regulations-2025:status": "58190d7893f976ed838430cf47aba446e62b9d5c8f15cc05f3e8412e6e70095f",
     "ee-regs-repeal": "037f8c4daab85a3bec0c46e8ced0ff90320ec70e84d077b366fa1da54a916fae",
@@ -233,8 +241,8 @@ ATTRIBUTION = {
 }
 
 
-def current_wave2() -> dict:
-    return json.loads((DATA_DIR / "wave2.json").read_text(encoding="utf-8"))
+def current_regulations() -> dict:
+    return json.loads((DATA_DIR / "regulations.json").read_text(encoding="utf-8"))
 
 
 def check_pinned_quotes(doc: dict) -> None:
@@ -246,7 +254,7 @@ def check_pinned_quotes(doc: dict) -> None:
             found[p["id"]] = p["quote"]
     actual = {k: hashlib.sha256(q.encode("utf-8")).hexdigest() for k, q in found.items()}
     changed = sorted(k for k in set(actual) | set(PINNED_QUOTES) if actual.get(k) != PINNED_QUOTES.get(k))
-    assert not changed, f"Wave 2 quotations differ from the reviewed text: {changed}"
+    assert not changed, f"Regulations-register quotations differ from the pinned text: {changed}"
 
 
 def check_minister_attribution(doc: dict) -> None:
@@ -260,27 +268,27 @@ def check_minister_attribution(doc: dict) -> None:
         assert c.get("reported_source_id") == "ee-meth-cc"
 
 
-def test_wave2_quotes_are_pinned():
-    doc = current_wave2()
+def test_regulations_quotes_are_pinned():
+    doc = current_regulations()
     check_pinned_quotes(doc)
     assert len(PINNED_QUOTES) == 32
 
 
 @pytest.mark.parametrize("key", sorted(PINNED_QUOTES))
-def test_altered_wave2_quote_fails(key):
-    doc = current_wave2()
+def test_altered_regulations_quote_fails(key):
+    doc = current_regulations()
     for r in doc["regulations"]:
         if key == r["id"] + ":status":
             r["status_quote"] += " altered"
         for p in r["provisions"]:
             if p["id"] == key:
                 p["quote"] += " altered"
-    with pytest.raises(AssertionError, match="differ from the reviewed text"):
+    with pytest.raises(AssertionError, match="differ from the pinned text"):
         check_pinned_quotes(doc)
 
 
 def test_court_outcome_attributed_to_minister(built):
-    doc = current_wave2()
+    doc = current_regulations()
     check_minister_attribution(doc)
     c = doc["court_records"][0]
     assert c["reported_outcome"] in text(built / "regulations" / "index.html")
@@ -288,7 +296,7 @@ def test_court_outcome_attributed_to_minister(built):
 
 @pytest.mark.parametrize("mode", ["remove first", "remove second", "remove all"])
 def test_removed_minister_attribution_fails(mode):
-    doc = current_wave2()
+    doc = current_regulations()
     c = doc["court_records"][0]
     first, second = ATTRIBUTION[c["id"]]
     if mode == "remove first":
@@ -302,7 +310,7 @@ def test_removed_minister_attribution_fails(mode):
 
 
 def test_capacity_extension_source_is_linked(built):
-    doc = current_wave2()
+    doc = current_regulations()
     section = (built / "regulations" / "index.html").read_text(encoding="utf-8")
     start = section.index('<section id="sasa-capacity-regulations-draft-2025">')
     section = section[start:section.index("</section>", start)]
