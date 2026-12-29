@@ -4,7 +4,7 @@
 - **Environment:** DEV (repository seed on `main`)
 - **Status:** SUCCEEDED (repository seeded)
 - **Pre-change state:** new repository, no earlier commit.
-- **Owner GO:** GO SW-ALL (t1432u, 28 Dec 2026), covering SW-3 (create repositories) and SW-4 (Wave 1 scope and mandate).
+- **Approval:** owner approval recorded on 28 Dec 2026, covering creation of the repositories and the initial scope and mandate.
 
 ## Goal
 
@@ -42,7 +42,7 @@ Git history. There is no earlier commit.
 
 ## Roadmap
 
-| Wave | Output |
+| Stage | Output |
 |---|---|
-| Wave 1 | Six instruments: Expropriation Act 13 of 2024; National Health Insurance Act 20 of 2023; Basic Education Laws Amendment Act 32 of 2024; Employment Equity Amendment Act 4 of 2022 and the 2025 sectoral numerical targets; Broad-Based Black Economic Empowerment Act 53 of 2003 and sector codes; Public Procurement Act 28 of 2024 and the procurement rules still in force. Draft site builder, gates and tests |
-| Wave 2 | Wider register of regulations, directives, provincial laws, municipal by-laws and superior-court rulings; monitoring of new Gazette notices and Constitutional Court judgments |
+| Baseline | Six instruments: Expropriation Act 13 of 2024; National Health Insurance Act 20 of 2023; Basic Education Laws Amendment Act 32 of 2024; Employment Equity Amendment Act 4 of 2022 and the 2025 sectoral numerical targets; Broad-Based Black Economic Empowerment Act 53 of 2003 and sector codes; Public Procurement Act 28 of 2024 and the procurement rules still in force. Draft site builder, gates and tests |
+| Extension | Wider register of regulations, directives, provincial laws, municipal by-laws and superior-court rulings; monitoring of new Gazette notices and Constitutional Court judgments |
