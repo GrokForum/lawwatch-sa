@@ -37,7 +37,7 @@ DESCRIPTION = ("A fact-first, zero-bias public record of South African statutes 
                "the gazetted clause beside the official explanation, and the power granted beside commencement, "
                "enforcement observed and court orders.")
 ROBOTS_TXT = "User-agent: *\nDisallow: /\n"
-CSP = "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+CSP = "default-src 'none'; style-src 'self'; img-src 'self' https://grokforum.goatcounter.com; base-uri 'none'; form-action 'none'"
 KIND_TEXT = {"primary": "Primary", "secondary": "Secondary", "party": "Party to proceedings",
              "cross-check": "Secondary cross-check", "reference": "Reference index", "unavailable": "Unavailable"}
 SELECTION_RULE = (
@@ -443,16 +443,44 @@ class Site:
 
 
 def privacy_page() -> str:
-    rules = "\n".join(f"<li>{e(r)}</li>" for r in PRIVACY_RULES)
+    shared_html = SHARED_PRIVACY_PATH.read_text(encoding="utf-8")
+    per_site_html = """<section id="about-this-site">
+<h2>About this site</h2>
+
+<h3>What this site is</h3>
+<p>LawWatch SA is a draft site about South African statutes and state powers. It uses only publicly available sources. It records statutes and the state powers they grant. It is not legal advice. Our methodology is published on the <a href="/method/">Method</a> page.</p>
+
+<h3>Sources</h3>
+<ul>
+<li>Primary records first: the Gazette or Parliament text of an Act, the proclamation, the regulation and the court order.</li>
+<li>Official assurances and explanations from the responsible department, the Presidency or Parliament.</li>
+<li>Media and advocacy pages, used as leads and labelled as secondary or as a party to proceedings.</li>
+<li>racelaw.co.za, cited only as a secondary index.</li>
+</ul>
+<p>The sources are listed on the <a href="/sources/">sources page</a>.</p>
+
+<h3>What this site publishes and holds</h3>
+<p>Instruments, clauses, official assurances, commencement, court rulings and regulations. Quotations keep the wording and spelling of the source. Each instrument has a JSON dataset linked from the instruments page.</p>
+
+<h3>Names and masking on this site</h3>
+<p>The shared privacy rules above apply. The site's pages state no further masking rule specific to this site.</p>
+
+<h3>Scores, ratings and replies</h3>
+<p>This site does not publish scores or ratings.</p>
+
+<h3>Visitor counter on this site</h3>
+<p>This site uses the GoatCounter visitor counter on every page. No view count is shown on the pages.</p>
+
+<h3>How long information stays</h3>
+<p>Each build replaces the published pages. Earlier versions stay in the site's public repository history. E-mail sent to <a href="mailto:privacy@grokforum.site">privacy@grokforum.site</a> is kept in that mailbox while the request is handled.</p>
+
+<h3>Corrections on this site</h3>
+<p>Requests to correct or remove content, and privacy questions, go to <a href="mailto:privacy@grokforum.site">privacy@grokforum.site</a>.</p>
+</section>
+"""
     return f"""<h1>Privacy notice</h1>
-<p>{e(SITE_NAME)} is a draft site about South African statutes and state powers. It uses only publicly available sources. It does not ask visitors for personal information, set cookies or run scripts.</p>
-<h2>Privacy rules</h2>
-<p>These ten rules apply on every watch site.</p>
-<ol>
-{rules}
-</ol>
-<h2>Contact</h2>
-<p>Corrections, privacy questions and removal requests go to <a href="mailto:{PRIVACY_EMAIL}">{PRIVACY_EMAIL}</a>.</p>"""
+{shared_html}
+{per_site_html}"""
 
 
 def canonical_url(path: str) -> str:
@@ -464,6 +492,17 @@ def page_description(title: str) -> str:
         return DESCRIPTION
     return f"{title}. {DESCRIPTION}"
 
+
+
+SHARED_PRIVACY_PATH = ROOT / "shared" / "watch-privacy-shared-section.html"
+
+def gc_pixel(path: str) -> str:
+    norm = "/404/" if path == "/404.html" else path
+    if not norm.startswith("/"):
+        norm = "/" + norm
+    if not norm.endswith("/"):
+        norm = norm + "/"
+    return f'<img src="https://grokforum.goatcounter.com/count?p=/lawwatch{norm}" alt="" width="1" height="1">'
 
 def page(path: str, title: str, body: str) -> str:
     nav = "".join(
@@ -497,7 +536,8 @@ def page(path: str, title: str, body: str) -> str:
 <p>Sister sites: {siblings}</p>
 <p><a href="{e(WATCH_NETWORK_URL)}" rel="noopener noreferrer">{e(WATCH_NETWORK_TEXT)}</a></p>
 <p>{e(LICENCE_LINE)}</p>
-<p><abbr title="Errors and omissions excepted">E&amp;OE</abbr>. Findings are subject to the source data. Our methodology is published on the <a href="/method/">Method</a> page. Report errors to <a href="mailto:{PRIVACY_EMAIL}">{PRIVACY_EMAIL}</a>; confirmed errors will be retracted.</p></footer>
+<p><abbr title="Errors and omissions excepted">E&amp;OE</abbr>. Findings are subject to the source data. Our methodology is published on the <a href="/method/">Method</a> page. Report errors to <a href="mailto:{PRIVACY_EMAIL}">{PRIVACY_EMAIL}</a>; confirmed errors will be retracted.</p>
+{gc_pixel(path)}</footer>
 </body>
 </html>
 """
