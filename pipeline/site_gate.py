@@ -262,6 +262,23 @@ def check_notice(rel: str, text: str, p: PageParser) -> list:
     return failures
 
 
+
+def check_shared_privacy(site: Path) -> list:
+    import hashlib
+    shared_path = ROOT / "shared" / "watch-privacy-shared-section.html"
+    if not shared_path.is_file():
+        return ["shared/watch-privacy-shared-section.html: missing"]
+    raw = shared_path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != "53ed3da8555d18ea0f6153fb1f8546fcf74399561517f2995045c2c502a0896b":
+        return ["shared/watch-privacy-shared-section.html: sha256 mismatch"]
+    text = (site / "privacy" / "index.html").read_text(encoding="utf-8")
+    shared_text = raw.decode("utf-8")
+    if text.count(shared_text) != 1 or '<section id="about-this-site">' not in text:
+        return ["privacy/index.html: shared privacy section missing or duplicated"]
+    if text.index(shared_text) > text.index('<section id="about-this-site">'):
+        return ["privacy/index.html: shared privacy section must precede about-this-site"]
+    return []
+
 def check_privacy_rules(rel: str, p: PageParser) -> list:
     want = [normalise(r) for r in PRIVACY_RULES]
     for ol in p.ordered_lists:
@@ -316,7 +333,7 @@ def check_links(site: Path, rel: str, p: PageParser, ids: dict) -> list:
             continue
         if h in OWN_URLS:
             continue
-        if h not in SIBLING_URLS and not ds.safe_url(h):
+        if h not in SIBLING_URLS and h not in {"https://inforegulator.org.za/", "https://www.goatcounter.com/", "https://www.goatcounter.com/help/privacy", "https://www.goatcounter.com/help/pixel"} and not ds.safe_url(h):
             failures.append(f"{rel}: link to an unexpected address")
     return failures
 
@@ -436,6 +453,7 @@ def check_site(site: Path = DEFAULT_SITE, changes_dir: Path = CHANGES_DIR, data_
                 failures.append(f"{rel}: inline event handler present")
             if rel == "privacy/index.html":
                 failures.extend(check_privacy_rules(rel, p))
+                failures.extend(check_shared_privacy(site))
             failures.extend(check_links(site, rel, p, ids))
             scan = text + "\n" + "\n".join(p.text_parts) + "\n" + "\n".join(p.attrs_values)
         failures.extend(f"{rel}: {m}" for m in hygiene(scan, frozenset(banned)))
